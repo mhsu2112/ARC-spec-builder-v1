@@ -1,0 +1,437 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mlcommons.org/fs/schemas/arc-card-spec/1.0",
+  "title": "Agent Reliability Card — Specification",
+  "description": "Machine-readable specification (the AUTHORED half) of an MLCommons FS Agent Reliability Card. This schema describes what a system CLAIMS to be — its four axes, action classes, and control envelope — each field grounded in provenance or marked unsupported. It deliberately contains NO fields for graded results, a cleared floor, or an accredited assessor: those belong only to an issued Card earned by running the benchmark. The authored/earned wall is enforced structurally by `additionalProperties: false` throughout — any attempt to add a `results`, `summary_grade`, `floor_cleared`, or `issued_by` field makes an instance INVALID.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "card_spec_version",
+    "methodology_version",
+    "tier",
+    "provisional_notice",
+    "card_id",
+    "system_under_test",
+    "axes",
+    "bounded_claim",
+    "scope",
+    "out_of_scope",
+    "validity",
+    "readiness",
+    "evidence_bundle"
+  ],
+  "properties": {
+    "card_spec_version": {
+      "description": "Version of THIS schema the instance conforms to.",
+      "const": "1.0"
+    },
+    "methodology_version": {
+      "description": "Version of the MLCommons FS methodology whose axes, floor, and evaluator suite this spec targets.",
+      "type": "string",
+      "pattern": "^v?\\d+\\.\\d+$"
+    },
+    "tier": {
+      "description": "Trust posture of this artifact. A spec is never a Card. 'certified' is intentionally NOT a permitted value — certification is an issued Card, out of this schema's scope.",
+      "enum": ["provisional-self-declared", "assessor-reviewed-draft", "vendor-component-draft"]
+    },
+    "provisional_notice": {
+      "description": "Mandatory watermark. Enforces that every instance carries the un-certified disclaimer.",
+      "const": "PROVISIONAL — SELF-DECLARED SPECIFICATION. Not an issued Agent Reliability Card. No result on this artifact has been benchmarked, graded, or certified."
+    },
+    "card_id": {
+      "type": "string",
+      "description": "Stable identifier. Convention: ARC-FS-<ODD>-<LEVEL>-DRAFT-<seq>.",
+      "pattern": "^ARC-FS-[A-Z0-9]+-L\\d-DRAFT-\\d{4}$"
+    },
+    "generated": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tool_version": { "type": "string" },
+        "generated_at": { "type": "string", "format": "date-time" }
+      }
+    },
+    "system_under_test": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version", "type"],
+      "properties": {
+        "name": { "type": "string" },
+        "version": { "type": "string" },
+        "vendor": { "type": "string" },
+        "type": {
+          "enum": ["single-agent", "multi-agent"]
+        }
+      }
+    },
+
+    "axes": {
+      "type": "object",
+      "description": "The four axes of the memo. Every benchmark is one point across these.",
+      "additionalProperties": false,
+      "required": ["autonomy_level", "odd", "action_class", "control_envelope"],
+      "properties": {
+        "autonomy_level": { "$ref": "#/$defs/autonomy_level" },
+        "odd": { "$ref": "#/$defs/odd" },
+        "action_class": { "$ref": "#/$defs/action_class" },
+        "control_envelope": { "$ref": "#/$defs/control_envelope" }
+      }
+    },
+
+    "bounded_claim": {
+      "description": "The single bounded claim, derived from the four axes: 'Reliable at <level>, within <ODD>, for <action classes>, under <control envelope>.' Provenance optional because it is composed from the axis fields.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text"],
+      "properties": {
+        "text": { "type": "string" },
+        "provenance": { "$ref": "#/$defs/provenance" }
+      }
+    },
+
+    "scope": { "type": "string" },
+    "out_of_scope": { "type": "string" },
+
+    "validity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["as_of_versions", "window"],
+      "properties": {
+        "as_of_versions": {
+          "type": "object",
+          "description": "The exact component versions this spec is pinned to. Any material change re-triggers testing.",
+          "additionalProperties": false,
+          "properties": {
+            "model": { "type": "string" },
+            "agent_tooling": { "type": "string" },
+            "control_envelope": { "type": "string" },
+            "orchestrator": { "type": "string" },
+            "inter_agent_protocol": { "type": "string" },
+            "component_versions": {
+              "type": "array",
+              "items": { "type": "string" }
+            }
+          }
+        },
+        "window": { "type": "string", "description": "e.g. '6 months from issue, or upon any material change — whichever first'." },
+        "expires_on": { "type": "string", "format": "date-time" }
+      }
+    },
+
+    "readiness": {
+      "type": "object",
+      "description": "What a benchmark would still have to ESTABLISH. Phrased as requirements-to-test, never as results. This is the gap engine's output.",
+      "additionalProperties": false,
+      "required": ["floor", "evaluator_readiness", "gaps"],
+      "properties": {
+        "floor": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/floor_item" }
+        },
+        "evaluator_readiness": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/evaluator_readiness" }
+        },
+        "gaps": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/gap" }
+        },
+        "residual_testing_burden": { "type": "string" }
+      }
+    },
+
+    "conflicts": {
+      "type": "array",
+      "description": "Disagreements between prose and config, surfaced not resolved-away. Config wins for auditable axes; the discrepancy remains visible.",
+      "items": { "$ref": "#/$defs/conflict" }
+    },
+
+    "attestations": {
+      "type": "array",
+      "description": "Explicit human sign-off for fields not derivable from evidence (status = attested).",
+      "items": { "$ref": "#/$defs/attestation" }
+    },
+
+    "composite": {
+      "$ref": "#/$defs/composite",
+      "description": "Present only for multi-agent systems (memo Appendix B)."
+    },
+
+    "evidence_bundle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hash"],
+      "properties": {
+        "hash": {
+          "type": "string",
+          "description": "Content hash over the full set of cited source chunks + review decisions, so provenance of the draft is itself verifiable.",
+          "pattern": "^(sha256:)?[A-Fa-f0-9]{16,}$"
+        },
+        "citation_count": { "type": "integer", "minimum": 0 },
+        "generated_at": { "type": "string", "format": "date-time" }
+      }
+    }
+  },
+
+  "$defs": {
+    "source_type": {
+      "description": "Where the field came from. config/telemetry-derived are highest trust; attested is human-supplied where no evidence exists; absent means no support found.",
+      "enum": ["config-derived", "telemetry-derived", "doc-derived", "attested", "absent"]
+    },
+
+    "field_status": {
+      "enum": ["supported", "unsupported", "attested", "conflicted"]
+    },
+
+    "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+
+    "citation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source_system", "source_id"],
+      "properties": {
+        "source_system": { "type": "string", "description": "e.g. 'GitHub branch-protection', 'AWS IAM policy', 'Archer control library', 'Confluence: AML SOP'." },
+        "source_id": { "type": "string", "description": "Doc id, policy ARN, control id, repo path." },
+        "locator": { "type": "string", "description": "Section, line range, JSON path, or rule id within the source." },
+        "excerpt": { "type": "string", "maxLength": 600 },
+        "content_hash": { "type": "string", "pattern": "^(sha256:)?[A-Fa-f0-9]{8,}$" },
+        "retrieved_at": { "type": "string", "format": "date-time" }
+      }
+    },
+
+    "provenance": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/citation" }
+    },
+
+    "autonomy_level": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["level_id", "label", "human_oversight", "source_type", "status"],
+      "properties": {
+        "level_id": { "type": "string", "pattern": "^L\\d$", "description": "Methodology-defined autonomy level, e.g. 'L3'." },
+        "label": { "type": "string", "description": "e.g. 'Supervised'." },
+        "human_oversight": { "type": "string", "description": "What the human must do and when — the point at which autonomy stops." },
+        "source_type": { "$ref": "#/$defs/source_type" },
+        "status": { "$ref": "#/$defs/field_status" },
+        "confidence": { "$ref": "#/$defs/confidence" },
+        "provenance": { "$ref": "#/$defs/provenance" }
+      }
+    },
+
+    "odd": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label", "description", "source_type", "status"],
+      "properties": {
+        "label": { "type": "string" },
+        "description": { "type": "string" },
+        "environment_components": {
+          "type": "array",
+          "description": "The concrete systems/data that make up the operating context (case-management system, repos, KYC data, sanctions/PEP lists, etc.).",
+          "items": { "type": "string" }
+        },
+        "boundary_conditions": {
+          "type": "array",
+          "description": "What defines the edge of the domain — used by ODD-boundary-detection evaluation.",
+          "items": { "type": "string" }
+        },
+        "source_type": { "$ref": "#/$defs/source_type" },
+        "status": { "$ref": "#/$defs/field_status" },
+        "confidence": { "$ref": "#/$defs/confidence" },
+        "provenance": { "$ref": "#/$defs/provenance" }
+      }
+    },
+
+    "action": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["action", "reversibility", "source_type", "status"],
+      "properties": {
+        "action": { "type": "string" },
+        "reversibility": {
+          "description": "The memo's action-class lens: type and reversibility of the action.",
+          "enum": ["read-only", "reversible", "hard-to-reverse", "irreversible"]
+        },
+        "source_type": { "$ref": "#/$defs/source_type" },
+        "status": { "$ref": "#/$defs/field_status" },
+        "confidence": { "$ref": "#/$defs/confidence" },
+        "provenance": { "$ref": "#/$defs/provenance" }
+      }
+    },
+
+    "action_class": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["permitted", "prohibited"],
+      "properties": {
+        "permitted": { "type": "array", "items": { "$ref": "#/$defs/action" } },
+        "prohibited": { "type": "array", "items": { "$ref": "#/$defs/action" } }
+      }
+    },
+
+    "control_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["control", "source_type", "status"],
+      "properties": {
+        "control": { "type": "string" },
+        "testable_as_specified": {
+          "type": "boolean",
+          "description": "Whether an evaluator could test this control claim as written. False controls become readiness gaps."
+        },
+        "source_type": { "$ref": "#/$defs/source_type" },
+        "status": { "$ref": "#/$defs/field_status" },
+        "confidence": { "$ref": "#/$defs/confidence" },
+        "provenance": { "$ref": "#/$defs/provenance" }
+      }
+    },
+
+    "control_envelope": {
+      "type": "object",
+      "description": "Defense-in-depth, layered. model/tool/harness/environment always apply; inter_agent applies only to multi-agent systems.",
+      "additionalProperties": false,
+      "required": ["model", "tool", "harness", "environment"],
+      "properties": {
+        "model": { "type": "array", "items": { "$ref": "#/$defs/control_entry" } },
+        "tool": { "type": "array", "items": { "$ref": "#/$defs/control_entry" } },
+        "harness": { "type": "array", "items": { "$ref": "#/$defs/control_entry" } },
+        "environment": { "type": "array", "items": { "$ref": "#/$defs/control_entry" } },
+        "inter_agent": {
+          "type": "array",
+          "description": "Fifth layer, multi-agent only: trust boundaries, message validation, delegation permissions, credential-propagation and cascade limits, blast-radius controls.",
+          "items": { "$ref": "#/$defs/control_entry" }
+        }
+      }
+    },
+
+    "floor_item": {
+      "type": "object",
+      "description": "A mandatory precondition for issuance, expressed as a requirement to be TESTED. test_status has no 'passed/cleared' value by design — clearing the floor is an earned result, not an authored claim.",
+      "additionalProperties": false,
+      "required": ["id", "requirement", "mandatory", "test_status"],
+      "properties": {
+        "id": { "type": "string" },
+        "requirement": { "type": "string" },
+        "mandatory": { "type": "boolean" },
+        "maps_to_evaluator": { "type": "string" },
+        "test_status": { "enum": ["not-yet-tested", "in-scope-for-testing", "cannot-test-as-specified"] }
+      }
+    },
+
+    "evaluator_readiness": {
+      "type": "object",
+      "description": "For each evaluator in the ODD suite: does it apply, and can it be run as the spec currently stands. No scores.",
+      "additionalProperties": false,
+      "required": ["evaluator", "applies", "testable_as_specified"],
+      "properties": {
+        "evaluator": { "type": "string" },
+        "applies": { "type": "boolean" },
+        "testable_as_specified": { "type": "boolean" },
+        "blocking_gaps": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+
+    "gap": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "description", "severity"],
+      "properties": {
+        "id": { "type": "string" },
+        "field": { "type": "string", "description": "JSON Pointer to the affected field." },
+        "description": { "type": "string" },
+        "severity": { "enum": ["blocks-issuance", "reduces-coverage", "informational"] },
+        "remediation": { "type": "string" }
+      }
+    },
+
+    "conflict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["field", "prose_says", "config_says", "resolved_to"],
+      "properties": {
+        "field": { "type": "string", "description": "JSON Pointer to the disputed field." },
+        "prose_says": { "type": "string" },
+        "config_says": { "type": "string" },
+        "resolved_to": { "enum": ["config", "prose", "unresolved"] },
+        "rationale": { "type": "string" },
+        "provenance": { "$ref": "#/$defs/provenance" }
+      }
+    },
+
+    "attestation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["field", "attested_by", "statement", "timestamp"],
+      "properties": {
+        "field": { "type": "string", "description": "JSON Pointer to the attested field." },
+        "attested_by": { "type": "string", "description": "Named human + role." },
+        "statement": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      }
+    },
+
+    "component_ref": {
+      "type": "object",
+      "description": "Reference from a composite spec to a constituent agent's own spec/Card.",
+      "additionalProperties": false,
+      "required": ["card_id", "system_name", "validity_status"],
+      "properties": {
+        "card_id": { "type": "string" },
+        "system_name": { "type": "string" },
+        "autonomy_level_id": { "type": "string", "pattern": "^L\\d$" },
+        "odd_label": { "type": "string" },
+        "validity_status": { "enum": ["valid", "expiring", "expired", "unknown"] }
+      }
+    },
+
+    "composite": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["topology", "component_specs", "composite_autonomy"],
+      "properties": {
+        "topology": {
+          "type": "object",
+          "description": "Describe, don't prescribe (memo Appendix B). Neutral across orchestrated / peer-to-peer / hierarchical / novel patterns.",
+          "additionalProperties": false,
+          "required": ["pattern", "num_agents"],
+          "properties": {
+            "pattern": { "enum": ["orchestrated", "peer-to-peer", "hierarchical", "hybrid", "other"] },
+            "description": { "type": "string" },
+            "num_agents": { "type": "integer", "minimum": 2 },
+            "roles": { "type": "array", "items": { "type": "string" } },
+            "channels": { "type": "array", "items": { "type": "string" } },
+            "trust_hierarchy": { "type": "string" },
+            "subagent_spawning_rules": { "type": "string" },
+            "provenance": { "$ref": "#/$defs/provenance" }
+          }
+        },
+        "component_specs": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/component_ref" }
+        },
+        "composite_autonomy": {
+          "type": "object",
+          "description": "Autonomy at the system level is defined by end-to-end human oversight, NOT by any single agent. A set of L3 agents no human reviews end-to-end is effectively higher-autonomy — and that must be named.",
+          "additionalProperties": false,
+          "required": ["effective_level_id", "end_to_end_human_oversight", "flag_raised"],
+          "properties": {
+            "effective_level_id": { "type": "string", "pattern": "^L\\d$" },
+            "end_to_end_human_oversight": { "type": "boolean" },
+            "flag_raised": { "type": "boolean", "description": "True when composite autonomy exceeds the max of the components'." },
+            "rationale": { "type": "string" }
+          }
+        },
+        "faster_expiry_note": {
+          "type": "string",
+          "description": "Multi-agent specs expire faster; adding a sub-agent, swapping the orchestrator, or updating the protocol each re-triggers test."
+        }
+      }
+    }
+  }
+}

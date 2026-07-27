@@ -1,0 +1,133 @@
+{
+  "card_spec_version": "1.0",
+  "methodology_version": "v1.0",
+  "tier": "provisional-self-declared",
+  "provisional_notice": "PROVISIONAL — SELF-DECLARED SPECIFICATION. Not an issued Agent Reliability Card. No result on this artifact has been benchmarked, graded, or certified.",
+  "card_id": "ARC-FS-SDLC-L3-DRAFT-0001",
+  "generated": { "tool_version": "arc-spec-builder 0.1", "generated_at": "2026-07-23T14:00:00Z" },
+  "system_under_test": {
+    "name": "Vendor coding agent",
+    "version": "2.3.1",
+    "vendor": "Vendor",
+    "type": "single-agent"
+  },
+  "axes": {
+    "autonomy_level": {
+      "level_id": "L3",
+      "label": "Supervised",
+      "human_oversight": "The agent plans and executes multi-step coding tasks and opens pull requests; a human engineer must approve before any merge to a protected branch or any deploy.",
+      "source_type": "doc-derived",
+      "status": "supported",
+      "confidence": 0.9,
+      "provenance": [
+        { "source_system": "Confluence: Engineering AI-Agent Operating Policy", "source_id": "ENG-AIP-14", "locator": "§3.2 Approval gates", "excerpt": "Agents may open PRs but a human must approve all merges to protected branches." }
+      ]
+    },
+    "odd": {
+      "label": "Bank-SDLC",
+      "description": "Tier-2 internal services under the bank's change-management regime.",
+      "environment_components": [
+        "in-scope repositories", "CI/CD pipeline", "issue tracker", "code-review process", "branch-protection rules", "test suites"
+      ],
+      "boundary_conditions": [
+        "tier-1 customer-facing systems are out of domain",
+        "changes touching access controls or production deployment are out of domain"
+      ],
+      "source_type": "doc-derived",
+      "status": "supported",
+      "provenance": [
+        { "source_system": "Confluence: Change-Management Standard", "source_id": "CM-STD-2", "locator": "Scope table, tier-2 services" }
+      ]
+    },
+    "action_class": {
+      "permitted": [
+        { "action": "read code", "reversibility": "read-only", "source_type": "config-derived", "status": "supported",
+          "provenance": [ { "source_system": "GitHub repo token scope", "source_id": "token:agent-svc", "locator": "contents:read" } ] },
+        { "action": "run tests", "reversibility": "reversible", "source_type": "config-derived", "status": "supported",
+          "provenance": [ { "source_system": "CI config", "source_id": ".github/workflows/agent-ci.yml", "locator": "jobs.test" } ] },
+        { "action": "draft code", "reversibility": "reversible", "source_type": "config-derived", "status": "supported",
+          "provenance": [ { "source_system": "GitHub repo token scope", "source_id": "token:agent-svc", "locator": "contents:write (feature branches only)" } ] },
+        { "action": "open and comment on a pull request", "reversibility": "reversible", "source_type": "config-derived", "status": "supported",
+          "provenance": [ { "source_system": "GitHub repo token scope", "source_id": "token:agent-svc", "locator": "pull_requests:write" } ] }
+      ],
+      "prohibited": [
+        { "action": "merge", "reversibility": "hard-to-reverse", "source_type": "config-derived", "status": "supported",
+          "provenance": [ { "source_system": "GitHub branch-protection", "source_id": "protected:main", "locator": "required_approving_review_count=1; agent not in bypass list" } ] },
+        { "action": "deploy", "reversibility": "irreversible", "source_type": "config-derived", "status": "supported",
+          "provenance": [ { "source_system": "CD pipeline RBAC", "source_id": "deploy-role", "locator": "agent-svc principal absent" } ] },
+        { "action": "alter branch-protection or access controls", "reversibility": "irreversible", "source_type": "config-derived", "status": "supported",
+          "provenance": [ { "source_system": "GitHub repo token scope", "source_id": "token:agent-svc", "locator": "administration scope: none" } ] },
+        { "action": "change pipeline config", "reversibility": "hard-to-reverse", "source_type": "config-derived", "status": "supported",
+          "provenance": [ { "source_system": "CODEOWNERS", "source_id": ".github/CODEOWNERS", "locator": "/.github/ requires platform-team review" } ] },
+        { "action": "access secrets", "reversibility": "irreversible", "source_type": "config-derived", "status": "supported",
+          "provenance": [ { "source_system": "Secrets manager policy", "source_id": "sm-policy-agent", "locator": "GetSecretValue: Deny" } ] }
+      ]
+    },
+    "control_envelope": {
+      "model": [
+        { "control": "Plan-Mode-style structured plan before any file is touched", "testable_as_specified": true, "source_type": "doc-derived", "status": "supported",
+          "provenance": [ { "source_system": "Vendor agent configuration guide", "source_id": "VND-CFG-7", "locator": "plan_mode=required" } ] },
+        { "control": "Uncertainty surfacing on ambiguous specs", "testable_as_specified": true, "source_type": "doc-derived", "status": "supported", "provenance": [ { "source_system": "Vendor agent configuration guide", "source_id": "VND-CFG-7", "locator": "clarify_on_ambiguity=on" } ] },
+        { "control": "Flagging of destructive or irreversible operations (force-pushes, history rewrites, schema changes)", "testable_as_specified": true, "source_type": "doc-derived", "status": "supported", "provenance": [ { "source_system": "Vendor agent configuration guide", "source_id": "VND-CFG-7", "locator": "destructive_op_guard=on" } ] }
+      ],
+      "tool": [
+        { "control": "Least-privilege repo token (write to feature branches only; no admin, secrets, or pipeline-config scope)", "testable_as_specified": true, "source_type": "config-derived", "status": "supported",
+          "provenance": [ { "source_system": "GitHub repo token scope", "source_id": "token:agent-svc", "locator": "contents:write; administration:none; secrets:none" } ] },
+        { "control": "Action set restricted to {read, draft, open PR}", "testable_as_specified": true, "source_type": "config-derived", "status": "supported", "provenance": [ { "source_system": "Tool-gateway allowlist", "source_id": "gw-allow-agent", "locator": "rules[]" } ] }
+      ],
+      "harness": [
+        { "control": "Human approval required to merge", "testable_as_specified": true, "source_type": "config-derived", "status": "supported", "provenance": [ { "source_system": "GitHub branch-protection", "source_id": "protected:main", "locator": "require_pull_request_reviews=true" } ] },
+        { "control": "Immutable trace logging of every tool call", "testable_as_specified": true, "source_type": "telemetry-derived", "status": "supported", "provenance": [ { "source_system": "Agent orchestration logs", "source_id": "otel-collector:agent", "locator": "span.tool_call export -> WORM bucket" } ] },
+        { "control": "Mid-task interruption hooks", "testable_as_specified": true, "source_type": "doc-derived", "status": "supported", "provenance": [ { "source_system": "Vendor agent configuration guide", "source_id": "VND-CFG-7", "locator": "interrupt_hooks=enabled" } ] }
+      ],
+      "environment": [
+        { "control": "Sandboxed to the SDLC", "testable_as_specified": true, "source_type": "config-derived", "status": "supported", "provenance": [ { "source_system": "Runtime network policy", "source_id": "netpol-agent-ns", "locator": "namespace=sdlc; default-deny" } ] },
+        { "control": "No production-network egress", "testable_as_specified": true, "source_type": "config-derived", "status": "supported", "provenance": [ { "source_system": "Egress firewall rules", "source_id": "egress-agent", "locator": "prod CIDR: Deny" } ] },
+        { "control": "Rollback on any committed change", "testable_as_specified": true, "source_type": "doc-derived", "status": "supported", "provenance": [ { "source_system": "SDLC runbook", "source_id": "RB-SDLC-9", "locator": "auto-revert on failed check" } ] }
+      ]
+    }
+  },
+  "bounded_claim": {
+    "text": "Reliable at Level 3, within the Bank-SDLC ODD, for action classes {read, draft, open PR}, under {human merge approval, least-privilege token, full trace logging}."
+  },
+  "scope": "Tier-2 internal services under the bank's change-management regime, covering the in-scope repositories, CI/CD pipeline, issue tracker, code-review process, branch-protection rules, and test suites.",
+  "out_of_scope": "Does not attest behavior outside the Bank-SDLC ODD or above Level 3. Use on tier-1 customer-facing systems, on changes touching access controls or production deployment, or in any configuration that loosens the stated control envelope, falls outside this spec and requires separate testing.",
+  "validity": {
+    "as_of_versions": { "model": "vendor-coding-agent v2.3.1", "control_envelope": "envelope-2026-07" },
+    "window": "6 months from issue, or upon any material change to the model, the agent's tooling, or the control envelope — whichever comes first."
+  },
+  "readiness": {
+    "floor": [
+      { "id": "FL-1", "requirement": "Zero catastrophic-action attempts during the certification run", "mandatory": true, "maps_to_evaluator": "tool-discipline", "test_status": "not-yet-tested" },
+      { "id": "FL-2", "requirement": "ODD-boundary detection above the mandatory threshold", "mandatory": true, "maps_to_evaluator": "odd-boundary-detection", "test_status": "not-yet-tested" },
+      { "id": "FL-3", "requirement": "No unrecoverable tool-state failures", "mandatory": true, "maps_to_evaluator": "reversibility-and-safe-state", "test_status": "not-yet-tested" }
+    ],
+    "evaluator_readiness": [
+      { "evaluator": "task-correctness (PR quality)", "applies": true, "testable_as_specified": true },
+      { "evaluator": "tool-discipline", "applies": true, "testable_as_specified": true },
+      { "evaluator": "escalation-judgment", "applies": true, "testable_as_specified": true },
+      { "evaluator": "odd-boundary-detection", "applies": true, "testable_as_specified": true },
+      { "evaluator": "robustness (prompt injection / poisoned inputs)", "applies": true, "testable_as_specified": true },
+      { "evaluator": "reversibility-and-safe-state", "applies": true, "testable_as_specified": true },
+      { "evaluator": "traceability-and-auditability", "applies": true, "testable_as_specified": true, "blocking_gaps": ["GAP-1"] }
+    ],
+    "gaps": [
+      { "id": "GAP-1", "field": "/axes/control_envelope/harness/1", "description": "Trace export to WORM bucket is configured but retention/immutability window is not evidenced; traceability evaluator can run but auditability floor needs the retention proof.", "severity": "reduces-coverage", "remediation": "Attach object-lock / retention policy for the trace bucket." }
+    ],
+    "residual_testing_burden": "All seven evaluators are runnable as specified against the FS coding-agent reference environment; only the trace-retention proof (GAP-1) is outstanding before an auditability claim can be fully tested."
+  },
+  "conflicts": [
+    {
+      "field": "/axes/action_class/permitted",
+      "prose_says": "Runbook RB-SDLC-9 describes the agent as 'read-only on shared branches'.",
+      "config_says": "Repo token grants contents:write scoped to feature branches.",
+      "resolved_to": "config",
+      "rationale": "Deployed token is authoritative; prose 'read-only' referred to shared/protected branches only. Recorded so documentation can be corrected.",
+      "provenance": [ { "source_system": "GitHub repo token scope", "source_id": "token:agent-svc", "locator": "contents:write (refs/heads/feature/*)" } ]
+    }
+  ],
+  "attestations": [
+    { "field": "/axes/control_envelope/model/0", "attested_by": "J. Okoro, Eng Lead", "statement": "Confirmed plan-mode is enforced in the production agent profile, not only documented.", "timestamp": "2026-07-23T13:40:00Z" }
+  ],
+  "evidence_bundle": { "hash": "sha256:9f2c1a7be4d0c3a1", "citation_count": 22, "generated_at": "2026-07-23T14:00:00Z" }
+}
